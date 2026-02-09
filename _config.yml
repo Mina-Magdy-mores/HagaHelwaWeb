@@ -1,0 +1,9 @@
+title: HagaHelwaWeb
+exclude:
+  - node_modules
+  - admin/node_modules
+  - admin/node_modules/**
+  - vendor
+  - package.json
+  - package-lock.json
+  - README.md
