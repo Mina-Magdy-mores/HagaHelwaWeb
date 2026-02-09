@@ -1,5 +1,24 @@
 <?php
 include_once 'inc/header.php';
+include_once 'inc/conn.php';
+$limit = 8;
+$pageCount = mysqli_fetch_assoc(mysqli_query($conn, "SELECT count(id) as total FROM products"))['total'];
+$pageCount = ceil($pageCount / $limit);
+$page   = isset($_GET['page']) ? (int)$_GET['page'] : 1;
+if ($page < 1) {
+    $page = 1;
+    header("Location: $_SERVER[PHP_SELF]?page=$page");
+}
+if ($page > $pageCount) {
+    $page = $pageCount;
+    header("Location: $_SERVER[PHP_SELF]?page=$pageCount");
+}
+$offset = ($page - 1) * $limit;
+$result = mysqli_query($conn, "SELECT p.*, c.name_en as category FROM products p 
+JOIN categories c ON p.categories_id = c.id LIMIT $limit OFFSET $offset");
+$products = mysqli_fetch_all($result, MYSQLI_ASSOC);
+$_SESSION['products'] = $products;
+
 ?>
 <!-- Start Hero -->
 
@@ -27,11 +46,11 @@ if (isset($_SESSION['loggedInUser']) && !empty($_SESSION['loggedInUser'])) {
             foreach ($_SESSION['products'] as $product) :
         ?>
                 <div class="pro" onclick="window.location.href='product.html'">
-                    <img src="admin/upload/<?php echo $product['name']; ?>" alt="p1 ">
+                    <img src="img/products/<?php echo $product['image']; ?>" alt="p1 ">
                     <div class="des ">
-                        <span><?php echo $product['cat']; ?></span>
-                        <h5><?php echo $product['title']; ?></h5>
-                        <p class="lead"><?php echo $product['desc']; ?></p>
+                        <span><?php echo $product['category']; ?></span>
+                        <h5><?php echo $product['name_en']; ?></h5>
+                        <p class="lead"><?php echo $product['description_en']; ?></p>
                         <div class="star ">
                             <i class="fas fa-star "></i>
                             <i class="fas fa-star "></i>
@@ -53,11 +72,29 @@ if (isset($_SESSION['loggedInUser']) && !empty($_SESSION['loggedInUser'])) {
 </section>
 
 <section id="pagenation" class="section-p1">
-
-    <a href="# ">1</a>
-    <a href="# ">2</a>
-    <a href="# "><i class="fas fa-long-arrow-alt-right "></i></a>
-
+    <?php
+    if ($page > 1) {
+        echo "<a href='$_SERVER[PHP_SELF]?page=" . ($page - 1) . "'><i class='fas fa-long-arrow-alt-left'></i></a>";
+    }
+    if ($page == 1)
+        $start = 1;
+    else
+        $start = $page - 1;
+    if ($page == $pageCount )
+        $end = $pageCount;
+    else
+    $end = $page + 1;
+    for ($i = $start; $i <= $end; $i++) {
+        if ($i == $page)
+            $class = "bg-white text-success border border-success";
+        else
+            $class = "";
+        echo "<a class='$class' href='$_SERVER[PHP_SELF]?page=$i'>$i</a>";
+    }
+    if ($page < $pageCount) {
+        echo "<a href='$_SERVER[PHP_SELF]?page=" . ($page + 1) . "'><i class='fas fa-long-arrow-alt-right'></i></a>";
+    }
+    ?>
 </section>
 
 <section id="newsletter" class="section-p1 section-m1">
@@ -73,4 +110,5 @@ if (isset($_SESSION['loggedInUser']) && !empty($_SESSION['loggedInUser'])) {
 
 <?php
 include_once 'inc/footer.php';
+unset($_SESSION['products']);
 ?>
